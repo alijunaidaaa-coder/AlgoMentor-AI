@@ -13,3 +13,15 @@ __pycache__/
 
 # VS Code local settings
 .vscode/
+
+# Frontend dependencies and generated outputs
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Python tooling
+.ruff_cache/
+htmlcov/
+.coverage

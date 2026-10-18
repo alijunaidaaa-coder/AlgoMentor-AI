@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react'
+import { checkHealth } from './services/api'
+
+type Connection = 'checking' | 'connected' | 'unavailable'
+
+export default function App() {
+  const [connection, setConnection] = useState<Connection>('checking')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+    const timeout = window.setTimeout(() => controller.abort(), 5000)
+
+    checkHealth(controller.signal)
+      .then(() => { if (active) setConnection('connected') })
+      .catch(() => { if (active) setConnection('unavailable') })
+      .finally(() => window.clearTimeout(timeout))
+
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [attempt])
+
+  const status = {
+    checking: 'Checking backend…',
+    connected: 'Backend connected',
+    unavailable: 'Backend unavailable',
+  }[connection]
+
+  return (
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="site-header">
+        <a className="brand" href="#" aria-label="AlgoMentor AI home">
+          <span className="brand-icon" aria-hidden="true">a<span>m</span></span>
+          AlgoMentor <span className="ai-label">AI</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="#algorithms">Algorithms</a>
+          <a href="#assistant">C++ AI Assistant</a>
+        </nav>
+        <span className="phase-label">Milestone 01</span>
+      </header>
+
+      <main id="main" className="container">
+        <section className="hero" aria-labelledby="hero-title">
+          <div>
+            <p className="eyebrow"><span aria-hidden="true">✦</span> YOUR NEXT CHAPTER IN C++</p>
+            <h1 id="hero-title">Build intuition.<br />Write <span>better code.</span></h1>
+            <p className="hero-copy">A clearer path to data structures and algorithms. Explore the ideas behind the code, one thoughtful step at a time.</p>
+            <a className="primary-link" href="#workspace">Explore your workspace <span aria-hidden="true">↗</span></a>
+            <p className="hero-note">Made for curious minds. Built around C++.</p>
+          </div>
+          <aside className="intro-card" aria-label="Our approach to learning">
+            <div className="card-topline"><span className="mini-label">THE LEARNING LOOP</span><span aria-hidden="true">↗</span></div>
+            <ol className="learning-loop">
+              <li><span className="step-number">01</span><div><strong>Understand the idea</strong><p>Start with the why behind each algorithm.</p></div></li>
+              <li><span className="step-number">02</span><div><strong>Connect it to C++</strong><p>Turn concepts into readable, deliberate code.</p></div></li>
+              <li><span className="step-number">03</span><div><strong>Keep improving</strong><p>Ask questions. Find patterns. Build confidence.</p></div></li>
+            </ol>
+            <div className="card-footer"><span aria-hidden="true">{ '< / >' }</span> Small steps. Strong foundations.</div>
+          </aside>
+        </section>
+
+        <section id="workspace" className="workspace" aria-labelledby="workspace-title">
+          <div className="section-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h2 id="workspace-title">Two ways to grow.</h2></div><p>The foundation is here. Learning tools are next.</p></div>
+          <div className="feature-grid">
+            <article id="algorithms" className="feature-card">
+              <div className="feature-top"><span className="feature-icon" aria-hidden="true">[ ]</span><span className="badge">Coming soon</span></div>
+              <h3>See algorithms take shape.</h3>
+              <p>Planned interactive lessons for bubble sort, selection sort, and binary search, with explanations and complexity insights.</p>
+              <span className="feature-label">Algorithm explorer <span aria-hidden="true">↗</span></span>
+            </article>
+            <article id="assistant" className="feature-card">
+              <div className="feature-top"><span className="feature-icon purple" aria-hidden="true">C++</span><span className="badge">Coming soon</span></div>
+              <h3>Make sense of your C++.</h3>
+              <p>A planned AI companion to explain your code, help investigate bugs, and suggest thoughtful improvements.</p>
+              <span className="feature-label">C++ AI Assistant <span aria-hidden="true">↗</span></span>
+            </article>
+          </div>
+        </section>
+
+        <section className="connection-panel" aria-label="Backend connection">
+          <div><p className={`connection-status ${connection}`} role="status" aria-live="polite"><span className="status-dot" aria-hidden="true" />{status}</p>
+          <p className="connection-help">{connection === 'connected' ? 'Your workspace can reach the API.' : connection === 'checking' ? 'Contacting the local API.' : 'Start the backend on port 8000, then check again.'}</p></div>
+          <button type="button" disabled={connection === 'checking'} onClick={() => { setConnection('checking'); setAttempt(value => value + 1) }}>Check connection <span aria-hidden="true">↻</span></button>
+        </section>
+      </main>
+      <footer className="site-footer"><span>AlgoMentor AI</span><span>A little understanding goes a long way.</span></footer>
+    </>
+  )
+}

@@ -1,14 +1,96 @@
 # AlgoMentor AI
 
-An AI-powered platform for learning C++ data structures and algorithms through interactive visualizations and AI explanations.
+A C++ data structures and algorithms learning application for the Nebius x NVIDIA Global AI Hackathon.
 
-## Features
-- Algorithm visualizations (planned)
-- AI-powered C++ explanations (planned)
-- Code analysis (planned)
+## Current scope: Milestone 1
 
-## Project Status
-Development setup in progress.
+- Responsive React + TypeScript + Vite homepage with plain CSS.
+- Algorithms and C++ AI Assistant navigation links to clearly marked placeholder sections.
+- Python FastAPI backend with `GET /api/health` returning `{"status":"ok"}`.
+- Frontend connection check with a five-second timeout and a manual retry button.
 
-## Hackathon
-Nebius x NVIDIA Global AI Hackathon
+Algorithm implementations, animations, AI integration, authentication, and databases are future work. No API key is required.
+
+## Repository layout
+
+```text
+frontend/
+  src/App.tsx             Homepage and connection status
+  src/services/api.ts     Backend health request
+  src/styles.css          Responsive styling
+  .env.example            Public frontend configuration
+backend/
+  app/main.py             FastAPI app and local CORS configuration
+  tests/test_health.py    Health and CORS tests
+  requirements.txt        Runtime dependencies
+  requirements-dev.txt    Runtime and test dependencies
+  .env.example            Backend configuration
+```
+
+## Windows prerequisites
+
+Use PowerShell, Python 3.11 or newer, and a supported Node.js LTS version (Node 22.12+ or Node 24 recommended). Vite 7 also supports Node 20.19+. Verify `python --version`, `node --version`, and `npm.cmd --version`. If Node is newly installed, reopen the terminal so PATH updates take effect.
+
+Commands below start from the repository root (`D:\AI hackathon\AlgoMentor-AI`). Use two terminals to run the applications. `npm.cmd` avoids PowerShell's script execution policy issue with `npm.ps1`; direct Python executable paths avoid needing virtual environment activation.
+
+## Backend setup and run (terminal 1)
+
+Keep the existing `.venv`. Only if it does not already exist, create it with `python -m venv .venv`.
+
+```powershell
+cd "D:\AI hackathon\AlgoMentor-AI"
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+Copy-Item backend\.env.example backend\.env
+cd backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --env-file .env
+```
+
+Copy the example only during initial setup; preserve an existing `.env` if already configured. The `--env-file .env` option loads the backend configuration before importing the app.
+
+- Health: <http://127.0.0.1:8000/api/health>
+- API documentation: <http://127.0.0.1:8000/docs>
+
+## Frontend setup and run (terminal 2)
+
+```powershell
+cd "D:\AI hackathon\AlgoMentor-AI\frontend"
+npm.cmd install
+Copy-Item .env.example .env.local
+npm.cmd run dev
+```
+
+Open <http://localhost:5173>. Preserve an existing `.env.local` when repeating setup. Vite loads `.env.local` automatically; restart Vite after changing it. Port 5173 is fixed: if occupied, stop the conflicting process or intentionally update both the Vite port and backend CORS origins.
+
+## Communication and configuration
+
+The browser calls `${VITE_API_BASE_URL}/api/health` on load and when **Check connection** is selected. The base URL defaults to `http://127.0.0.1:8000`. A valid `{"status":"ok"}` response displays **Backend connected**; failed requests, unexpected responses, and timeouts display **Backend unavailable**. The homepage remains usable when the backend is stopped.
+
+The backend permits browser requests from `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `CORS_ORIGINS` in `backend/.env` to a comma-separated list to change this. CORS controls which browser origins can read responses; it is not authentication. Development settings bind the API to the local machine.
+
+All `VITE_*` values are public and embedded in the browser build. Never put credentials in them. The example files contain no credentials, and real `.env`/`.env.local` files are ignored by Git. No external AI requests or code submissions are made in this milestone.
+
+## Verification
+
+Backend tests, from the repository root:
+
+```powershell
+cd "D:\AI hackathon\AlgoMentor-AI\backend"
+..\.venv\Scripts\python.exe -m pytest
+```
+
+These verify the health response, both allowed local origins, and omission of CORS permission for an unconfigured origin. Tests isolate their CORS settings from the developer environment.
+
+Frontend verification:
+
+```powershell
+cd "D:\AI hackathon\AlgoMentor-AI\frontend"
+npm.cmd test
+```
+
+`npm test` runs `npm run build`: TypeScript checks followed by a production Vite build into `frontend/dist/`. This is a build check, not a browser interaction test. After the first successful install, commit the generated `package-lock.json` with the source and use `npm.cmd ci` for reproducible installations.
+
+For a manual check, start both applications and confirm **Backend connected**. Stop the backend and click **Check connection** to see **Backend unavailable**, then restart it and retry. Check the navigation links, keyboard focus, and a narrow mobile layout. A production preview uses a different origin; if using `npm.cmd run preview`, explicitly add its origin to backend CORS configuration.
+
+## Collaboration
+
+Keep frontend and backend changes in this one repository. Use short feature branches, small pull requests, and teammate reviews. Run the backend tests and frontend build before merging. Do not commit virtual environments, dependencies, generated builds, or real environment files. Deployment and CI automation are outside this milestone.
