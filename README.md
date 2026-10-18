@@ -2,15 +2,16 @@
 
 A C++ data structures and algorithms learning application for the Nebius x NVIDIA Global AI Hackathon.
 
-## Current scope: foundation and Bubble Sort lesson
+## Current scope: foundation and three algorithm lessons
 
 - Responsive React + TypeScript + Vite homepage with plain CSS.
-- Algorithms and C++ AI Assistant navigation links to clearly marked placeholder sections.
+- Algorithms navigation with links to Bubble Sort, Selection Sort, and Binary Search; C++ AI Assistant remains a placeholder.
 - Python FastAPI backend with `GET /api/health` returning `{"status":"ok"}`.
 - Frontend connection check with a five-second timeout and a manual retry button.
 - Bubble Sort lesson via **Algorithms**, with validated integer input, animated cells, reversible playback, speed controls, C++ line highlighting, and reviewed explanations.
+- Selection Sort and iterative Binary Search lessons with the same controls, educational explanations, and input validation.
 
-Selection Sort, Binary Search, AI integration, authentication, and databases are future work. No API key is required. The C++ reference is display only and is never executed.
+AI integration, authentication, and databases are future work. No API key is required. C++ references are display only and are never executed.
 
 ## Repository layout
 
@@ -21,6 +22,11 @@ frontend/
   src/styles.css          Responsive styling
   src/features/bubble-sort/  Pure step generator, lesson component, and lesson styles
   tests/bubbleSort.test.mjs  Generator and input-validation tests
+  src/features/algorithms/   Shared playback, input parsing, types, and new lesson UI
+  src/features/selection-sort/  Pure Selection Sort generator and C++ reference
+  src/features/binary-search/   Pure Binary Search generator and C++ reference
+  tests/selectionSort.test.mjs  Sorting correctness and step invariants
+  tests/binarySearch.test.mjs   Search correctness, validation, and step invariants
   .env.example            Public frontend configuration
 backend/
   app/main.py             FastAPI app and local CORS configuration
@@ -103,6 +109,18 @@ The pure TypeScript generator produces deterministic, independent snapshots with
 The reviewed C++ algorithm takes O(n) best-case time, O(n²) average/worst-case time, and O(1) auxiliary space. The teaching tool copies input and stores O(n²) snapshots of O(n) values/identities: O(n³) worst-case snapshot memory, separate from algorithm auxiliary space.
 
 Manual lesson checks: navigate from the homepage, load negative/zero/duplicate/sorted inputs, check an invalid input, exercise every playback control and speed, confirm the matching C++ highlight, and check mobile scrolling and reduced motion. The backend connection indicator should still work independently of lesson playback.
+
+## Selection Sort and Binary Search lessons
+
+Use **Algorithms** to reach the lesson links, or open either lesson directly from the homepage. The two new lessons share `StepPlayer` and the established cell/C++ styling; Bubble Sort's generator and playback component remain unchanged. Each player runs independently. Loading valid input replaces that lesson's snapshots and resets its player/timer. Reset rewinds the loaded input; edits apply only when loaded.
+
+Selection Sort accepts 1–12 integers from -99 to 99. It tracks the current minimum, comparisons, optional swaps, and the completed sorted prefix. It performs n(n − 1)/2 comparisons even for sorted input and at most n − 1 swaps. It is not stable: try `2, 2, 1`. Time is O(n²) for best/average/worst cases, with O(1) algorithm auxiliary space and O(n³) worst-case visualization snapshot storage.
+
+Binary Search accepts 0–12 integers from -99 to 99 **already sorted in nondecreasing order**. Blank array input means an empty array. Enter a target integer in the same numeric range. Unsorted arrays produce a validation error and are never silently sorted. The player labels low/mid/high, marks discarded cells as `out`, and reports a matching index or not-found (`-1`). Duplicate matches need not be the first occurrence. The displayed comparison counter counts both `==` and `<` value comparisons from the C++ example.
+
+The iterative search takes O(1) best time, O(log n) typical/worst time, and O(1) algorithm auxiliary space. Sortedness validation takes O(n) before searching. The teaching tool stores O(log n) full snapshots of O(n) data, for O(n log n) worst-case snapshot storage; this overhead is separate from algorithm auxiliary space. Empty and single-element searches take O(1) algorithm time.
+
+New tests cover deterministic independent snapshots, unchanged inputs, C++ line mappings, minimum/settled-prefix invariants, exact selection comparison counts, search-range contraction, discarded-value correctness, bounds, duplicates, missing targets, empty/single-element arrays, numeric limits, and exhaustive small inputs. Manual browser checks still include playback and speed in each lesson, loading/resetting during playback, responsive/keyboard/reduced-motion behavior, Binary Search rejection of unsorted input, and the Bubble Sort/backend indicator regressions.
 
 For a manual check, start both applications and confirm **Backend connected**. Stop the backend and click **Check connection** to see **Backend unavailable**, then restart it and retry. Check the navigation links, keyboard focus, and a narrow mobile layout. A production preview uses a different origin; if using `npm.cmd run preview`, explicitly add its origin to backend CORS configuration.
 

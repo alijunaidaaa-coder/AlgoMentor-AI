@@ -1,0 +1,9 @@
+.algorithm-links { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 20px 0; font-size: 13px; color: #246c59; }
+.algorithm-links a { padding: 8px 0; text-decoration: underline; text-underline-offset: 4px; }
+.extended-track { height: 115px; }
+.cell-markers { display: block; font-size: 10px; font-weight: 650; margin-top: 6px; color: #37516f; }
+.current-minimum .array-value { border-color: #8060b0; box-shadow: 0 0 0 2px #eee7f9; }
+.discarded .array-value { background: #e7e9ed; border-color: #a6acb7; color: #58606d; }
+.found-cell .array-value { background: #e6f5eb; border-color: #23866c; }
+.target-field { margin-top: 16px; }
+.target-field input { width: 120px; padding: 10px; font: inherit; color: #17243b; background: white; border: 1px solid #bbc8d8; border-radius: 8px; }

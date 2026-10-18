@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { checkHealth } from './services/api'
 import BubbleSortLesson from './features/bubble-sort/BubbleSortLesson'
+import AlgorithmLesson from './features/algorithms/AlgorithmLesson'
 
 type Connection = 'checking' | 'connected' | 'unavailable'
 
@@ -40,10 +41,10 @@ export default function App() {
           AlgoMentor <span className="ai-label">AI</span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#algorithms">Algorithms</a>
+          <a href="#algorithm-lessons">Algorithms</a>
           <a href="#assistant">C++ AI Assistant</a>
         </nav>
-        <span className="phase-label">Bubble Sort lesson</span>
+        <span className="phase-label">Three interactive lessons</span>
       </header>
 
       <main id="main" className="container">
@@ -67,13 +68,15 @@ export default function App() {
         </section>
 
         <section id="workspace" className="workspace" aria-labelledby="workspace-title">
-          <div className="section-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h2 id="workspace-title">Two ways to grow.</h2></div><p>Start with a hands-on Bubble Sort lesson.</p></div>
+          <div className="section-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h2 id="workspace-title">Two ways to grow.</h2></div><p>Explore sorting and searching, step by step.</p></div>
           <div className="feature-grid">
             <article className="feature-card">
-              <div className="feature-top"><span className="feature-icon" aria-hidden="true">[ ]</span><span className="badge">Bubble Sort available</span></div>
+              <div className="feature-top"><span className="feature-icon" aria-hidden="true">[ ]</span><span className="badge">Three lessons available</span></div>
               <h3>See algorithms take shape.</h3>
-              <p>Explore Bubble Sort one comparison at a time, with playback controls, C++ highlighting, and complexity insights.</p>
+              <p>Explore Bubble Sort, Selection Sort, and Binary Search with playback controls, C++ highlighting, and complexity insights.</p>
               <a className="feature-label" href="#algorithms">Open Bubble Sort lesson <span aria-hidden="true">↗</span></a>
+              <a className="feature-label" href="#selection-sort">Open Selection Sort lesson <span aria-hidden="true">↗</span></a>
+              <a className="feature-label" href="#binary-search">Open Binary Search lesson <span aria-hidden="true">↗</span></a>
             </article>
             <article id="assistant" className="feature-card">
               <div className="feature-top"><span className="feature-icon purple" aria-hidden="true">C++</span><span className="badge">Coming soon</span></div>
@@ -84,7 +87,12 @@ export default function App() {
           </div>
         </section>
 
+        <nav id="algorithm-lessons" className="algorithm-links" aria-label="Algorithm lessons">
+          <a href="#algorithms">Bubble Sort</a><a href="#selection-sort">Selection Sort</a><a href="#binary-search">Binary Search</a>
+        </nav>
         <BubbleSortLesson />
+        <AlgorithmLesson algorithm="selection" />
+        <AlgorithmLesson algorithm="binary" />
 
         <section className="connection-panel" aria-label="Backend connection">
           <div><p className={`connection-status ${connection}`} role="status" aria-live="polite"><span className="status-dot" aria-hidden="true" />{status}</p>
