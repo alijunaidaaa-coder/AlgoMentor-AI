@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "npm run build",
+    "test": "node --test tests/*.test.mjs && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {

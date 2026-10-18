@@ -2,14 +2,15 @@
 
 A C++ data structures and algorithms learning application for the Nebius x NVIDIA Global AI Hackathon.
 
-## Current scope: Milestone 1
+## Current scope: foundation and Bubble Sort lesson
 
 - Responsive React + TypeScript + Vite homepage with plain CSS.
 - Algorithms and C++ AI Assistant navigation links to clearly marked placeholder sections.
 - Python FastAPI backend with `GET /api/health` returning `{"status":"ok"}`.
 - Frontend connection check with a five-second timeout and a manual retry button.
+- Bubble Sort lesson via **Algorithms**, with validated integer input, animated cells, reversible playback, speed controls, C++ line highlighting, and reviewed explanations.
 
-Algorithm implementations, animations, AI integration, authentication, and databases are future work. No API key is required.
+Selection Sort, Binary Search, AI integration, authentication, and databases are future work. No API key is required. The C++ reference is display only and is never executed.
 
 ## Repository layout
 
@@ -18,6 +19,8 @@ frontend/
   src/App.tsx             Homepage and connection status
   src/services/api.ts     Backend health request
   src/styles.css          Responsive styling
+  src/features/bubble-sort/  Pure step generator, lesson component, and lesson styles
+  tests/bubbleSort.test.mjs  Generator and input-validation tests
   .env.example            Public frontend configuration
 backend/
   app/main.py             FastAPI app and local CORS configuration
@@ -87,7 +90,19 @@ cd "D:\AI hackathon\AlgoMentor-AI\frontend"
 npm.cmd test
 ```
 
-`npm test` runs `npm run build`: TypeScript checks followed by a production Vite build into `frontend/dist/`. This is a build check, not a browser interaction test. After the first successful install, commit the generated `package-lock.json` with the source and use `npm.cmd ci` for reproducible installations.
+Use Node.js 24 LTS for the frontend test command: the built-in Node test runner imports the pure TypeScript generator directly, without an additional test library. `npm test` runs algorithm/input-validation tests and then `npm run build`: TypeScript checks followed by a production Vite build into `frontend/dist/`. These are not browser interaction tests. Use `npm.cmd ci` with the committed `package-lock.json` for reproducible installations.
+
+## Bubble Sort lesson
+
+Select **Algorithms** in the navigation or **Open Bubble Sort lesson** on the homepage. The default array is `5, -2, 0, 5, 1`. Enter 1–12 comma-separated integers between -99 and 99 and select **Load array** to start a new walkthrough. Invalid input preserves the loaded lesson and displays an error.
+
+Use **Play**, **Pause**, **Next**, **Previous**, **Reset**, and the playback speed selector. Previous/Next pause automatic playback, Reset rewinds the loaded array, and Play stops at the final step. Cells retain unique identities even when values repeat, and horizontal scrolling keeps larger arrays usable on small screens. Reduced-motion preferences disable cell transitions.
+
+The pure TypeScript generator produces deterministic, independent snapshots with the current values, item identities, compared indices, swap flag, explanation, C++ code line identifier, sorted suffix, and counters. Adjacent comparisons use strict `>` to preserve duplicate order. A pass without swaps exits early.
+
+The reviewed C++ algorithm takes O(n) best-case time, O(n²) average/worst-case time, and O(1) auxiliary space. The teaching tool copies input and stores O(n²) snapshots of O(n) values/identities: O(n³) worst-case snapshot memory, separate from algorithm auxiliary space.
+
+Manual lesson checks: navigate from the homepage, load negative/zero/duplicate/sorted inputs, check an invalid input, exercise every playback control and speed, confirm the matching C++ highlight, and check mobile scrolling and reduced motion. The backend connection indicator should still work independently of lesson playback.
 
 For a manual check, start both applications and confirm **Backend connected**. Stop the backend and click **Check connection** to see **Backend unavailable**, then restart it and retry. Check the navigation links, keyboard focus, and a narrow mobile layout. A production preview uses a different origin; if using `npm.cmd run preview`, explicitly add its origin to backend CORS configuration.
 
