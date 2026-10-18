@@ -2,12 +2,24 @@ import { useEffect, useState } from 'react'
 import { checkHealth } from './services/api'
 import BubbleSortLesson from './features/bubble-sort/BubbleSortLesson'
 import AlgorithmLesson from './features/algorithms/AlgorithmLesson'
+import AssistantPage from './features/assistant/AssistantPage'
 
 type Connection = 'checking' | 'connected' | 'unavailable'
 
 export default function App() {
+  const [assistantOpen, setAssistantOpen] = useState(() => window.location.hash === '#assistant')
   const [connection, setConnection] = useState<Connection>('checking')
   const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const navigate = () => setAssistantOpen(window.location.hash === '#assistant')
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+
+  useEffect(() => {
+    if (!assistantOpen && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+  }, [assistantOpen])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -42,12 +54,13 @@ export default function App() {
         </a>
         <nav aria-label="Main navigation">
           <a href="#algorithm-lessons">Algorithms</a>
-          <a href="#assistant">C++ AI Assistant</a>
+          <a href="#assistant" aria-current={assistantOpen ? 'page' : undefined}>C++ AI Assistant</a>
         </nav>
         <span className="phase-label">Three interactive lessons</span>
       </header>
 
       <main id="main" className="container">
+        <div hidden={assistantOpen}>
         <section className="hero" aria-labelledby="hero-title">
           <div>
             <p className="eyebrow"><span aria-hidden="true">✦</span> YOUR NEXT CHAPTER IN C++</p>
@@ -78,11 +91,11 @@ export default function App() {
               <a className="feature-label" href="#selection-sort">Open Selection Sort lesson <span aria-hidden="true">↗</span></a>
               <a className="feature-label" href="#binary-search">Open Binary Search lesson <span aria-hidden="true">↗</span></a>
             </article>
-            <article id="assistant" className="feature-card">
-              <div className="feature-top"><span className="feature-icon purple" aria-hidden="true">C++</span><span className="badge">Coming soon</span></div>
+            <article className="feature-card">
+              <div className="feature-top"><span className="feature-icon purple" aria-hidden="true">C++</span><span className="badge">Demo available</span></div>
               <h3>Make sense of your C++.</h3>
-              <p>A planned AI companion to explain your code, help investigate bugs, and suggest thoughtful improvements.</p>
-              <span className="feature-label">C++ AI Assistant <span aria-hidden="true">↗</span></span>
+              <p>Submit C++ for explanations, debugging guidance, or improvements. Offline demo responses are clearly labeled.</p>
+              <a className="feature-label" href="#assistant">Open C++ AI Assistant <span aria-hidden="true">↗</span></a>
             </article>
           </div>
         </section>
@@ -93,6 +106,8 @@ export default function App() {
         <BubbleSortLesson />
         <AlgorithmLesson algorithm="selection" />
         <AlgorithmLesson algorithm="binary" />
+        </div>
+        {assistantOpen && <AssistantPage />}
 
         <section className="connection-panel" aria-label="Backend connection">
           <div><p className={`connection-status ${connection}`} role="status" aria-live="polite"><span className="status-dot" aria-hidden="true" />{status}</p>

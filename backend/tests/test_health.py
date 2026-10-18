@@ -2,12 +2,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.assistant.config import AssistantSettings
 
 
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
-    with TestClient(create_app()) as test_client:
+    with TestClient(create_app(AssistantSettings())) as test_client:
         yield test_client
 
 
