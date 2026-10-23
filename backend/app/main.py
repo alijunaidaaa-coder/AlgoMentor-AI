@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from .assistant.config import AssistantSettings
 from .assistant.guards import AnalyzeGuard, PrototypeRateLimiter
-from .assistant.providers import DemoProvider, NebiusProvider
+from .assistant.factory import create_provider
 from .assistant.routes import router
 
 
@@ -17,7 +17,7 @@ def create_app(settings: AssistantSettings | None = None) -> FastAPI:
     app = FastAPI(title="AlgoMentor AI", version="0.1.0")
     settings = settings or AssistantSettings.from_env()
     app.state.assistant_settings = settings
-    app.state.analysis_provider = DemoProvider() if settings.mode == "demo" else NebiusProvider(settings)
+    app.state.analysis_provider = create_provider(settings)
     app.include_router(router)
     app.add_middleware(AnalyzeGuard, limiter=PrototypeRateLimiter(settings.requests_per_minute, settings.global_requests_per_minute))
 

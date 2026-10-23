@@ -290,7 +290,7 @@ def test_body_deadline_returns_safe_error(monkeypatch):
 
 
 def test_default_mode_does_not_infer_live_configuration(monkeypatch):
-    for variable in ["AI_MODE", "NEBIUS_MODEL", "NEBIUS_BASE_URL", "AI_MAX_OUTPUT_TOKENS", "AI_TIMEOUT_SECONDS", "AI_REQUESTS_PER_MINUTE", "AI_GLOBAL_REQUESTS_PER_MINUTE"]:
+    for variable in ["AI_PROVIDER", "AI_MODE", "NEBIUS_MODEL", "NEBIUS_BASE_URL", "AI_MAX_OUTPUT_TOKENS", "AI_TIMEOUT_SECONDS", "AI_REQUESTS_PER_MINUTE", "AI_GLOBAL_REQUESTS_PER_MINUTE"]:
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv("NEBIUS_API_KEY", TEST_CREDENTIAL)
     settings = AssistantSettings.from_env()

@@ -7,7 +7,7 @@ export interface AnalysisResponse {
   suggested_improvements: string[]
   complexity_notes: string | null
   action: AnalysisAction
-  mode: 'demo' | 'nebius'
+  mode: 'demo' | 'nebius' | 'gemini'
   is_demo: boolean
   notice: string
 }
@@ -37,7 +37,7 @@ export function parseAnalysisResponse(value: unknown, action: AnalysisAction): A
   if (
     !isText(data.explanation, 6000) || !isNotes(data.suspected_issues) || !isNotes(data.suggested_improvements) ||
     !(data.complexity_notes === null || isText(data.complexity_notes, 2000)) ||
-    data.action !== action || !['demo', 'nebius'].includes(String(data.mode)) ||
+    data.action !== action || !['demo', 'nebius', 'gemini'].includes(String(data.mode)) ||
     typeof data.is_demo !== 'boolean' || data.is_demo !== (data.mode === 'demo') || !isText(data.notice, 2000)
   ) throw new Error('Invalid analysis response')
   return data as unknown as AnalysisResponse

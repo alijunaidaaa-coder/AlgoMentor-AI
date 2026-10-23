@@ -72,7 +72,7 @@ test('caller cancellation aborts fetch without being called a timeout', async t 
   await assert.rejects(promise, error => error.kind === 'cancelled')
 })
 
-for (const data of [null, {}, { ...demo, is_demo: false }, { ...demo, mode: 'unrecognized' }, { ...demo, action: 'debug' }, { ...demo, explanation: '' }, { ...demo, suspected_issues: 'wrong' }, { ...demo, suggested_improvements: Array(11).fill('x') }, { ...demo, complexity_notes: 42 }, { ...demo, notice: null }]) {
+for (const data of [null, {}, { ...demo, is_demo: false }, { ...demo, mode: 'gemini' }, { ...demo, mode: 'unrecognized' }, { ...demo, action: 'debug' }, { ...demo, explanation: '' }, { ...demo, suspected_issues: 'wrong' }, { ...demo, suggested_improvements: Array(11).fill('x') }, { ...demo, complexity_notes: 42 }, { ...demo, notice: null }]) {
   test(`API rejects malformed or inconsistent response ${JSON.stringify(data).slice(0, 70)}`, async t => {
     t.mock.method(globalThis, 'fetch', async () => Response.json(data))
     await assert.rejects(analyzeCode(input), error => error.kind === 'invalid-response')
@@ -158,8 +158,8 @@ test('controller cancellation ignores late results and allows a new request', as
   assert.equal(controller.getSnapshot().result.response, demo)
 })
 
-test('real response metadata is accepted but never mislabeled as a demo', () => {
-  const real = { ...demo, mode: 'nebius', is_demo: false, notice: 'AI-generated static review.' }
+for (const mode of ['nebius', 'gemini']) test(`${mode} real response metadata is accepted but never mislabeled as a demo`, () => {
+  const real = { ...demo, mode, is_demo: false, notice: 'AI-generated static review.' }
   assert.deepEqual(parseAnalysisResponse(real, 'explain'), real)
   const html = renderToStaticMarkup(createElement(AnalysisResult, { result: { response: real, submitted: input } }))
   assert.match(html, /AI-generated static review/)

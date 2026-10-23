@@ -12,10 +12,12 @@ ALLOWED_HOSTS = {"api.tokenfactory.nebius.com", "api.tokenfactory.us-central1.ne
 
 class AssistantSettings(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
-    mode: Literal["demo", "nebius"] = "demo"
+    mode: Literal["demo", "nebius", "gemini"] = "demo"
     api_key: SecretStr = Field(default_factory=lambda: SecretStr(""), repr=False, exclude=True)
     model: str = ""
     base_url: str = ""
+    gemini_api_key: SecretStr = Field(default_factory=lambda: SecretStr(""), repr=False, exclude=True)
+    gemini_model: str = ""
     max_tokens: int = Field(default=1_024, ge=128, le=2_048)
     timeout_seconds: float = Field(default=25, ge=1, le=60, allow_inf_nan=False)
     requests_per_minute: int = Field(default=10, ge=1, le=60)
@@ -25,16 +27,19 @@ class AssistantSettings(BaseModel):
     def from_env(cls) -> "AssistantSettings":
         try:
             settings = cls(
-                mode=os.getenv("AI_MODE", "demo").strip().lower(),
+                # Explicit new selector wins; preserve existing AI_MODE deployments.
+                mode=os.getenv("AI_PROVIDER", os.getenv("AI_MODE", "demo")).strip().lower(),
                 api_key=SecretStr(os.getenv("NEBIUS_API_KEY", "")),
                 model=os.getenv("NEBIUS_MODEL", "").strip(),
                 base_url=os.getenv("NEBIUS_BASE_URL", "").strip().rstrip("/"),
+                gemini_api_key=SecretStr(os.getenv("GEMINI_API_KEY", "")),
+                gemini_model=os.getenv("GEMINI_MODEL", "").strip(),
                 max_tokens=os.getenv("AI_MAX_OUTPUT_TOKENS", "1024"),
                 timeout_seconds=os.getenv("AI_TIMEOUT_SECONDS", "25"),
                 requests_per_minute=os.getenv("AI_REQUESTS_PER_MINUTE", "10"),
                 global_requests_per_minute=os.getenv("AI_GLOBAL_REQUESTS_PER_MINUTE", "60"),
             )
-            if settings.mode not in {"demo", "nebius"}:
+            if settings.mode not in {"demo", "nebius", "gemini"}:
                 raise ValueError("Unsupported mode")
             return settings
         except ValueError:
@@ -54,3 +59,10 @@ class AssistantSettings(BaseModel):
             )
         except ValueError:
             return False
+
+    def gemini_ready(self) -> bool:
+        key = self.gemini_api_key.get_secret_value()
+        return bool(
+            key and all(32 < ord(char) < 127 for char in key)
+            and re.fullmatch(r"(?:models/)?[A-Za-z0-9][A-Za-z0-9._-]{0,199}", self.gemini_model)
+        )

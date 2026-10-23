@@ -10,7 +10,7 @@ A C++ data structures and algorithms learning application for the Nebius x NVIDI
 - Frontend connection check with a five-second timeout and a manual retry button.
 - Bubble Sort lesson via **Algorithms**, with validated integer input, animated cells, reversible playback, speed controls, C++ line highlighting, and reviewed explanations.
 - Selection Sort and iterative Binary Search lessons with the same controls, educational explanations, and input validation.
-- Backend-only `POST /api/code/analyze` with an explicitly labeled offline demo and an opt-in Nebius adapter.
+- `POST /api/code/analyze` with an explicitly labeled offline demo and opt-in Nebius and Google Gemini adapters.
 - Frontend C++ editor, action/question inputs, structured responses, prominent demo labeling, and safe error handling.
 
 Authentication and databases are future work. No API key is required for demo mode or tests. Submitted C++ and lesson references are never compiled or executed.
@@ -84,7 +84,7 @@ The browser calls `${VITE_API_BASE_URL}/api/health` on load and when **Check con
 
 The backend permits browser requests from `http://localhost:5173` and `http://127.0.0.1:5173` by default. Set `CORS_ORIGINS` in `backend/.env` to a comma-separated list to change this. CORS controls which browser origins can read responses; it is not authentication. Development settings bind the API to the local machine.
 
-All `VITE_*` values are public and embedded in the browser build. Never put credentials in them. The example files contain no credentials, and real `.env`/`.env.local` files are ignored by Git. The assistant frontend calls only the configured FastAPI backend. Demo mode makes no external calls; explicitly configured Nebius mode forwards submitted source and questions to Nebius.
+All `VITE_*` values are public and embedded in the browser build. Never put credentials in them. The example files contain no credentials, and real `.env`/`.env.local` files are ignored by Git. The assistant frontend calls only the configured FastAPI backend. Demo mode makes no external calls; explicitly configured real providers receive submitted source and questions on the backend.
 
 ## C++ AI Assistant interface (Milestone 4B)
 
@@ -120,11 +120,33 @@ The structured response contains `explanation`, `suspected_issues` (list), `sugg
 
 ### Safe demo configuration
 
-`AI_MODE=demo` is the default, even if a key happens to be present. The response explicitly says **DEMO / MOCK**, with `mode: "demo"` and `is_demo: true`. It is a fixed checklist and does not analyze the code. It never calls an AI service and never silently falls back from Nebius mode. Use `backend/.env.example` as a template, preserving an existing private `.env` when updating configuration. Restart the backend after configuration changes; `--env-file .env` loads it before importing the app.
+`AI_PROVIDER=demo` is the default in the example configuration, even if a key happens to be present. Supported values are `demo`, `nebius`, and `gemini`. `AI_PROVIDER` takes precedence over legacy `AI_MODE`; when `AI_PROVIDER` is absent, `AI_MODE` still works. When both are absent, demo is selected. An empty or unknown explicit selector is a configuration error, not a fallback. The demo response explicitly says **DEMO / MOCK**, with `mode: "demo"` and `is_demo: true`. It is a fixed checklist and does not analyze the code. There is no automatic fallback between providers or from real analysis to demo. Use `backend/.env.example` as a template, preserving an existing private `.env` when updating configuration. Restart the backend after configuration changes; `--env-file .env` loads it before importing the app.
 
 ### Opt-in real Nebius configuration
 
-In your private `backend/.env`, set `AI_MODE=nebius`, `NEBIUS_API_KEY`, `NEBIUS_MODEL`, and `NEBIUS_BASE_URL`. There is **no default model ID or base URL**. Copy the exact NVIDIA Nemotron model ID and supported endpoint from your Nebius account's current catalog/playground or official account/region instructions. Do not paste credentials into chat, source files, shell commands, URLs, or any `VITE_*` variable. The key stays in the backend's environment and is used only in the outgoing Authorization header. Application code does not log keys, submitted code, questions, or raw upstream exceptions/responses. Avoid enabling HTTP wire tracing, request-body logging, or an external proxy that captures credentials.
+In your private `backend/.env`, set `AI_PROVIDER=nebius`, `NEBIUS_API_KEY`, `NEBIUS_MODEL`, and `NEBIUS_BASE_URL`. Legacy `AI_MODE=nebius` still works if `AI_PROVIDER` is absent. There is **no default model ID or base URL**. Copy the exact NVIDIA Nemotron model ID and supported endpoint from your Nebius account's current catalog/playground or official account/region instructions. Do not paste credentials into chat, source files, shell commands, URLs, or any `VITE_*` variable. The key stays in the backend's environment and is used only in the outgoing Authorization header. Application code does not log keys, submitted code, questions, or raw upstream exceptions/responses. Avoid enabling HTTP wire tracing, request-body logging, or an external proxy that captures credentials.
+
+### Google Gemini integration (Milestone 5)
+
+The Gemini adapter uses the existing HTTPX dependency; no SDK or additional package is needed. The Nebius provider implementation is preserved unchanged. One authorized live C++ explanation succeeded on a confirmed Free-tier project, passed backend/frontend validation, and was then verified in the browser. The committed example still selects demo; private credentials and account configuration are not included.
+
+To configure your own authorized live test, privately set these backend environment variables:
+
+| Variable | Required value |
+|---|---|
+| `AI_PROVIDER` | `gemini` |
+| `GEMINI_API_KEY` | Your private Google Gemini Developer API key |
+| `GEMINI_MODEL` | Exact model ID verified for your Google account, supporting generateContent and structured JSON output |
+
+There is no default or hardcoded real model ID. A bare ID or `models/<ID>` is accepted; URLs, query strings, and other path segments are rejected. Verify the current model in Google AI Studio or Google's model catalog rather than copying an old example ID. No `GEMINI_BASE_URL` or frontend key is used. Nebius credentials and billing are not required for Gemini; Google model access, quota, and any billing requirements depend on your Google account. Keep `AI_PROVIDER=demo` until a live test is explicitly intended. Set only the selected provider's credentials; keys remain backend-only and must never enter Git or `VITE_*` configuration.
+
+Following Google's [generateContent reference](https://ai.google.dev/api/generate-content) and [API-key guidance](https://ai.google.dev/gemini-api/docs/api-key), requests go to the fixed HTTPS endpoint `https://generativelanguage.googleapis.com/v1beta/models/{ID}:generateContent`, using `x-goog-api-key` in a header, never in the URL. Shared educational instructions are sent as `systemInstruction`; the untrusted source/question JSON is sent in user `contents`. `generationConfig` sets one candidate, `maxOutputTokens`, JSON MIME type, and a basic JSON Schema derived from `AnalysisContent`. All existing Pydantic limits are enforced locally. See Google's [structured-output guide](https://ai.google.dev/gemini-api/docs/structured-output).
+
+The adapter accepts only a complete `STOP` candidate with valid structured content. Blocked, truncated, malformed, oversized, or executable/tool outputs are rejected. Thought text is excluded from the answer. Errors use the existing safe 502/503/504 mappings without raw upstream bodies or exception details. The same overall deadline, token bounds, rate limiter, response-byte limit, no-redirect/no-retry policy, and no-code-execution behavior apply. Gemini output is also checked for reflected configured credentials.
+
+The request fields and structured response fields remain unchanged. With approval, `gemini` was added to the existing `mode` enum in both backend and frontend validation; Gemini responses have `mode: "gemini"`, `is_demo: false`, and the existing AI-review notice. Existing `demo` and `nebius` values still work. No UI redesign or provider chooser was added.
+
+Tests use only fake fixture credentials and HTTPX mock transports for all three actions, auth failures, timeouts, invalid/blocked output, thought handling, model validation, provider selection, legacy-selector compatibility, and rate limits. Before any real request, verify account/model eligibility and output-token behavior (including reasoning budgets), configure credentials privately, restart the backend, and explicitly authorize the small live test. Shared optional bounds remain `AI_MAX_OUTPUT_TOKENS`, `AI_TIMEOUT_SECONDS`, `AI_REQUESTS_PER_MINUTE`, and `AI_GLOBAL_REQUESTS_PER_MINUTE`.
 
 The adapter sends OpenAI-compatible `POST {NEBIUS_BASE_URL}/chat/completions`. Nebius's [official Nemotron guide](https://nebius.com/services/token-factory/nemotron) documents the regional host `api.tokenfactory.us-central1.nebius.com` with a `/v1/` base; the [official inference API](https://api.tokenfactory.nebius.com/docs) documents `/v1/chat/completions` on `api.tokenfactory.nebius.com`. These are the only permitted HTTPS hosts, using a `/v1` base path (trailing slash accepted). Userinfo, explicit ports, query strings, fragments, and other hosts are rejected to prevent forwarding keys to an arbitrary URL. If your account requires another documented region, review and extend the allowlist deliberately. Documentation confirms API shape, not availability of a particular model for your account. No real provider call has been verified in this milestone.
 

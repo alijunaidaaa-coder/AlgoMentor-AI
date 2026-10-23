@@ -39,6 +39,6 @@ class AnalysisContent(BaseModel):
 
 class AnalyzeResponse(AnalysisContent):
     action: Action
-    mode: Literal["demo", "nebius"]
+    mode: Literal["demo", "nebius", "gemini"]
     is_demo: bool
     notice: str
