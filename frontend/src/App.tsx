@@ -1,36 +1,73 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { checkHealth } from './services/api'
 import BubbleSortLesson from './features/bubble-sort/BubbleSortLesson'
 import AlgorithmLesson from './features/algorithms/AlgorithmLesson'
 import AssistantPage from './features/assistant/AssistantPage'
+import Sidebar from './app/Sidebar'
+import TopBar from './app/TopBar'
+import StatusBar from './app/StatusBar'
+import MobileTabBar from './app/MobileTabBar'
+import HomeView from './app/HomeView'
+import CompareView from './app/CompareView'
+import ProgressView from './app/ProgressView'
+import { useHashRoute } from './app/useHashRoute'
+import { useTheme } from './app/useTheme'
+import { getActiveLessonHandoff, setHandoff } from './app/handoff'
+import { hydrateProgress, markLesson, subscribeProgress, getProgress } from './app/progressStore'
+import { isHotkeyView, VIEW_HEADINGS, VIEW_TITLES } from './app/routes'
+import CommandPalette from './ui/CommandPalette'
+import type { Command } from './ui/CommandPalette'
+import ShortcutsOverlay from './ui/ShortcutsOverlay'
 
 type Connection = 'checking' | 'connected' | 'unavailable'
 
 export default function App() {
-  const [assistantOpen, setAssistantOpen] = useState(() => window.location.hash === '#assistant')
+  const view = useHashRoute()
+  const theme = useTheme()
+  const progress = useSyncExternalStore(subscribeProgress, getProgress, getProgress)
+  const [collapsed, setCollapsed] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const [help, setHelp] = useState(false)
   const [connection, setConnection] = useState<Connection>('checking')
   const [attempt, setAttempt] = useState(0)
 
-  useEffect(() => {
-    const navigate = () => setAssistantOpen(window.location.hash === '#assistant')
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [])
+  useEffect(() => { hydrateProgress() }, [])
 
   useEffect(() => {
-    if (!assistantOpen && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
-  }, [assistantOpen])
+    document.title = VIEW_TITLES[view]
+    const node = document.getElementById(VIEW_HEADINGS[view])
+    if (!node) return
+    node.focus()
+    node.scrollIntoView({ block: 'start' })
+  }, [view])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPalette(true)
+        return
+      }
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable
+      if (!typing && event.key === '?' && !isHotkeyView(view) && !document.querySelector('[role="dialog"]')) {
+        event.preventDefault()
+        setHelp(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [view])
 
   useEffect(() => {
     const controller = new AbortController()
     let active = true
     const timeout = window.setTimeout(() => controller.abort(), 5000)
-
     checkHealth(controller.signal)
       .then(() => { if (active) setConnection('connected') })
       .catch(() => { if (active) setConnection('unavailable') })
       .finally(() => window.clearTimeout(timeout))
-
     return () => {
       active = false
       window.clearTimeout(timeout)
@@ -38,84 +75,60 @@ export default function App() {
     }
   }, [attempt])
 
-  const status = {
-    checking: 'Checking backend…',
-    connected: 'Backend connected',
-    unavailable: 'Backend unavailable',
-  }[connection]
+  function go(hash: string) {
+    window.location.hash = hash
+  }
+
+  const lessonHandoff = getActiveLessonHandoff()
+  const commands: Command[] = [
+    { id: 'home', label: 'Go to Home', hint: 'Landing', keywords: 'home workspace', run: () => go('#workspace') },
+    { id: 'bubble', label: 'Go to Bubble Sort', hint: 'Lesson', keywords: 'sort bubble algorithms', run: () => go('#algorithms') },
+    { id: 'selection', label: 'Go to Selection Sort', hint: 'Lesson', keywords: 'sort selection', run: () => go('#selection-sort') },
+    { id: 'binary', label: 'Go to Binary Search', hint: 'Lesson', keywords: 'search binary', run: () => go('#binary-search') },
+    { id: 'compare', label: 'Go to Compare', hint: 'Lesson', keywords: 'compare side by side', run: () => go('#compare') },
+    { id: 'assistant', label: 'Go to AI Mentor', hint: 'Tool', keywords: 'assistant mentor ai', run: () => go('#assistant') },
+    { id: 'progress', label: 'Go to Progress', hint: 'Tool', keywords: 'progress badges', run: () => go('#progress') },
+    { id: 'theme', label: 'Toggle theme', hint: theme.choice, keywords: 'dark light system theme', run: () => theme.cycle() },
+    { id: 'help', label: 'Show keyboard shortcuts', keywords: 'help shortcuts question', run: () => setHelp(true) },
+    {
+      id: 'ask',
+      label: 'Ask mentor about current lesson',
+      hint: lessonHandoff ? 'Sends the visible C++' : 'Open a lesson first',
+      keywords: 'ask mentor assistant',
+      disabled: !lessonHandoff,
+      run: () => {
+        const data = getActiveLessonHandoff()
+        if (!data) return
+        setHandoff(data)
+        go('#assistant')
+      },
+    },
+  ]
 
   return (
-    <>
+    <div className={`shell${collapsed ? ' is-collapsed' : ''}`}>
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="site-header">
-        <a className="brand" href="#" aria-label="AlgoMentor AI home">
-          <span className="brand-icon" aria-hidden="true">a<span>m</span></span>
-          AlgoMentor <span className="ai-label">AI</span>
-        </a>
-        <nav aria-label="Main navigation">
-          <a href="#algorithm-lessons">Algorithms</a>
-          <a href="#assistant" aria-current={assistantOpen ? 'page' : undefined}>C++ AI Assistant</a>
-        </nav>
-        <span className="phase-label">Three interactive lessons</span>
-      </header>
-
-      <main id="main" className="container">
-        <div hidden={assistantOpen}>
-        <section className="hero" aria-labelledby="hero-title">
-          <div>
-            <p className="eyebrow"><span aria-hidden="true">✦</span> YOUR NEXT CHAPTER IN C++</p>
-            <h1 id="hero-title">Build intuition.<br />Write <span>better code.</span></h1>
-            <p className="hero-copy">A clearer path to data structures and algorithms. Explore the ideas behind the code, one thoughtful step at a time.</p>
-            <a className="primary-link" href="#workspace">Explore your workspace <span aria-hidden="true">↗</span></a>
-            <p className="hero-note">Made for curious minds. Built around C++.</p>
-          </div>
-          <aside className="intro-card" aria-label="Our approach to learning">
-            <div className="card-topline"><span className="mini-label">THE LEARNING LOOP</span><span aria-hidden="true">↗</span></div>
-            <ol className="learning-loop">
-              <li><span className="step-number">01</span><div><strong>Understand the idea</strong><p>Start with the why behind each algorithm.</p></div></li>
-              <li><span className="step-number">02</span><div><strong>Connect it to C++</strong><p>Turn concepts into readable, deliberate code.</p></div></li>
-              <li><span className="step-number">03</span><div><strong>Keep improving</strong><p>Ask questions. Find patterns. Build confidence.</p></div></li>
-            </ol>
-            <div className="card-footer"><span aria-hidden="true">{ '< / >' }</span> Small steps. Strong foundations.</div>
-          </aside>
-        </section>
-
-        <section id="workspace" className="workspace" aria-labelledby="workspace-title">
-          <div className="section-heading"><div><p className="eyebrow">YOUR WORKSPACE</p><h2 id="workspace-title">Two ways to grow.</h2></div><p>Explore sorting and searching, step by step.</p></div>
-          <div className="feature-grid">
-            <article className="feature-card">
-              <div className="feature-top"><span className="feature-icon" aria-hidden="true">[ ]</span><span className="badge">Three lessons available</span></div>
-              <h3>See algorithms take shape.</h3>
-              <p>Explore Bubble Sort, Selection Sort, and Binary Search with playback controls, C++ highlighting, and complexity insights.</p>
-              <a className="feature-label" href="#algorithms">Open Bubble Sort lesson <span aria-hidden="true">↗</span></a>
-              <a className="feature-label" href="#selection-sort">Open Selection Sort lesson <span aria-hidden="true">↗</span></a>
-              <a className="feature-label" href="#binary-search">Open Binary Search lesson <span aria-hidden="true">↗</span></a>
-            </article>
-            <article className="feature-card">
-              <div className="feature-top"><span className="feature-icon purple" aria-hidden="true">C++</span><span className="badge">Demo available</span></div>
-              <h3>Make sense of your C++.</h3>
-              <p>Submit C++ for explanations, debugging guidance, or improvements. Offline demo responses are clearly labeled.</p>
-              <a className="feature-label" href="#assistant">Open C++ AI Assistant <span aria-hidden="true">↗</span></a>
-            </article>
-          </div>
-        </section>
-
-        <nav id="algorithm-lessons" className="algorithm-links" aria-label="Algorithm lessons">
-          <a href="#algorithms">Bubble Sort</a><a href="#selection-sort">Selection Sort</a><a href="#binary-search">Binary Search</a>
-        </nav>
-        <BubbleSortLesson />
-        <AlgorithmLesson algorithm="selection" />
-        <AlgorithmLesson algorithm="binary" />
+      <Sidebar view={view} collapsed={collapsed} completed={progress.lessons} choice={theme.choice} onToggleCollapse={() => setCollapsed(value => !value)} onTheme={theme.setChoice} onShortcuts={() => setHelp(true)} />
+      <TopBar view={view} choice={theme.choice} onTheme={theme.setChoice} onPalette={() => setPalette(true)} />
+      <main id="main" className="workspace" tabIndex={-1}>
+        {view === 'home' && <HomeView />}
+        <div hidden={view !== 'bubble'}>
+          <BubbleSortLesson active={view === 'bubble'} onComplete={() => markLesson('bubble')} onShowShortcuts={() => setHelp(true)} />
         </div>
-        {assistantOpen && <AssistantPage />}
-
-        <section className="connection-panel" aria-label="Backend connection">
-          <div><p className={`connection-status ${connection}`} role="status" aria-live="polite"><span className="status-dot" aria-hidden="true" />{status}</p>
-          <p className="connection-help">{connection === 'connected' ? 'Your workspace can reach the API.' : connection === 'checking' ? 'Contacting the local API.' : 'Start the backend on port 8000, then check again.'}</p></div>
-          <button type="button" disabled={connection === 'checking'} onClick={() => { setConnection('checking'); setAttempt(value => value + 1) }}>Check connection <span aria-hidden="true">↻</span></button>
-        </section>
+        <div hidden={view !== 'selection'}>
+          <AlgorithmLesson algorithm="selection" active={view === 'selection'} onComplete={() => markLesson('selection')} onShowShortcuts={() => setHelp(true)} />
+        </div>
+        <div hidden={view !== 'binary'}>
+          <AlgorithmLesson algorithm="binary" active={view === 'binary'} onComplete={() => markLesson('binary')} onShowShortcuts={() => setHelp(true)} />
+        </div>
+        {view === 'compare' && <CompareView onShowShortcuts={() => setHelp(true)} />}
+        {view === 'assistant' && <AssistantPage />}
+        {view === 'progress' && <ProgressView />}
       </main>
-      <footer className="site-footer"><span>AlgoMentor AI</span><span>A little understanding goes a long way.</span></footer>
-    </>
+      <StatusBar connection={connection} onRetry={() => { setConnection('checking'); setAttempt(value => value + 1) }} />
+      <MobileTabBar view={view} />
+      {palette && <CommandPalette commands={commands} onClose={() => setPalette(false)} />}
+      {help && <ShortcutsOverlay onClose={() => setHelp(false)} />}
+    </div>
   )
 }

@@ -1,0 +1,70 @@
+AlgoMentor AI — dependencies
+================================
+The delivered frontend.zip already contains:
+  frontend/package.json
+  frontend/package-lock.json
+Do not add packages. Install from the lockfile with npm ci.
+
+Runtime
+-------
+Node.js 20.19+ or 22.12+  (package.json engines)
+npm 10+                   (comes with that Node)
+A modern browser          (Chrome, Edge, or Firefox)
+
+Frontend (already locked in frontend/package-lock.json)
+-------------------------------------------------------
+dependencies:
+  react ^19.1.0
+  react-dom ^19.1.0
+
+devDependencies:
+  @types/react ^19.1.0
+  @types/react-dom ^19.1.0
+  @vitejs/plugin-react ^4.7.0
+  typescript ~5.9.2
+  vite ^7.0.0
+
+No other frontend libraries. Charts, highlighting, and the command
+palette are handwritten. Do not run npm install <package>.
+
+Backend (original project only — not inside frontend.zip)
+---------------------------------------------------------
+Python 3.10+
+backend/requirements.txt:
+  fastapi>=0.115,<1.0
+  uvicorn>=0.30,<1.0
+  python-dotenv>=1.0,<2.0
+  httpx>=0.27,<1.0
+  pydantic>=2.9,<3.0
+
+No API key is required. With no .env file the assistant runs in demo mode.
+Do not create a .env file and do not paste credentials.
+
+Windows test commands (PowerShell)
+----------------------------------
+# 1. Unzip frontend.zip so it replaces your project's frontend folder.
+#    The zip's only top folder is frontend\.
+
+cd path\to\AlgoMentor-AI
+Remove-Item -Recurse -Force frontend
+Expand-Archive -Path path\to\frontend.zip -DestinationPath .
+
+cd frontend
+npm.cmd ci
+npm.cmd test
+npx.cmd tsc --noEmit
+npm.cmd run build
+
+# Dev server (http://127.0.0.1:5173)
+npm.cmd run dev
+
+# Optional: backend demo mode, from the original backend folder
+cd ..\backend
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+py -3 -m pip install -r requirements.txt
+py -3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Then reload the app and use Check connection.
+# Status should read "Backend connected".
+# AI Mentor responses must show DEMO / MOCK. No live model is called.
